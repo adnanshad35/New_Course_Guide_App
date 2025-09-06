@@ -44,23 +44,60 @@ class _ExistingCoursesState extends State<ExistingCourses> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Existing Courses')),
+      appBar: AppBar(
+        title: const Text('My Courses'),
+        backgroundColor: Colors.blue.shade800,
+        foregroundColor: Colors.white,
+      ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : courses.isEmpty
-              ? const Center(child: Text('No courses found. Add a new course!'))
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.book, size: 64, color: Colors.grey.shade400),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'No courses yet',
+                        style: TextStyle(fontSize: 18),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Add a new course to get started',
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                )
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: courses.length,
                   itemBuilder: (context, index) {
                     final course = courses[index];
                     return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 8),
+                      elevation: 2,
+                      margin: const EdgeInsets.only(bottom: 12),
                       child: ListTile(
-                        title: Text(course['course_name'] ?? ''),
-                        subtitle: Text(
-                            'Code: ${course['course_code'] ?? ''} | Unique: ${course['unique_code'] ?? ''}'),
-                        trailing: const Icon(Icons.arrow_forward),
+                        leading: Icon(
+                          Icons.book_outlined,
+                          color: Colors.blue.shade800,
+                        ),
+                        title: Text(
+                          course['course_name'] ?? '',
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Code: ${course['course_code'] ?? ''}'),
+                            Text('Unique: ${course['unique_code'] ?? ''}'),
+                          ],
+                        ),
+                        trailing: Icon(
+                          Icons.arrow_forward,
+                          color: Colors.blue.shade800,
+                        ),
                         onTap: () {
                           Navigator.push(
                             context,

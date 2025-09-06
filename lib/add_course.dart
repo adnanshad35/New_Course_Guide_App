@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'course_detail_teacher.dart';
+import 'app_styles.dart'; // Import our style file
 
 final supabase = Supabase.instance.client;
 
@@ -78,35 +79,65 @@ class _AddCourseState extends State<AddCourse> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Add Course')),
+      appBar: AppBar(
+        title: const Text('Add New Course'),
+        backgroundColor: AppStyles.primaryColor,
+        foregroundColor: AppStyles.white,
+      ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppStyles.screenPadding,
         child: Form(
           key: _formKey,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              AppStyles.spacingL,
+              Text('Create New Course', style: AppStyles.titleMedium),
+              AppStyles.spacingXS,
+              Text('Fill in the details to create a new course', 
+                  style: AppStyles.bodyMediumGrey),
+              AppStyles.spacingXL,
+              
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Course Name'),
+                decoration: AppStyles.inputDecoration.copyWith(
+                  labelText: 'Course Name',
+                  prefixIcon: Icon(Icons.book_outlined, color: AppStyles.primaryColor),
+                ),
                 validator: (v) => v == null || v.isEmpty ? 'Enter course name' : null,
               ),
+              AppStyles.spacingL,
               TextFormField(
                 controller: _codeController,
-                decoration: const InputDecoration(labelText: 'Course Code'),
+                decoration: AppStyles.inputDecoration.copyWith(
+                  labelText: 'Course Code',
+                  prefixIcon: Icon(Icons.code_outlined, color: AppStyles.primaryColor),
+                ),
                 validator: (v) => v == null || v.isEmpty ? 'Enter course code' : null,
               ),
+              AppStyles.spacingL,
               TextFormField(
                 controller: _uniqueCodeController,
-                decoration: const InputDecoration(labelText: 'Unique Code'),
+                decoration: AppStyles.inputDecoration.copyWith(
+                  labelText: 'Unique Code',
+                  prefixIcon: Icon(Icons.vpn_key_outlined, color: AppStyles.primaryColor),
+                  helperText: 'Students will use this code to join your course',
+                ),
                 validator: (v) => v == null || v.isEmpty ? 'Enter unique code' : null,
               ),
-              const SizedBox(height: 20),
-              _loading
-                  ? const CircularProgressIndicator()
-                  : ElevatedButton(
-                      onPressed: _addCourse,
-                      child: const Text('Add Course'),
-                    ),
+              AppStyles.spacingXL,
+              
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : ElevatedButton(
+                        onPressed: _addCourse,
+                        style: AppStyles.primaryButton,
+                        child: const Text('Create Course', style: AppStyles.buttonText),
+                      ),
+              ),
             ],
           ),
         ),

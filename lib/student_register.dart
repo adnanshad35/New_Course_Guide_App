@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'app_styles.dart';
 
 final supabase = Supabase.instance.client;
 
@@ -17,6 +18,7 @@ class _StudentRegisterState extends State<StudentRegister> {
   final _passController = TextEditingController();
   final _idController = TextEditingController();
   bool _loading = false;
+  bool _obscurePassword = true;
 
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) return 'Enter password';
@@ -30,7 +32,6 @@ class _StudentRegisterState extends State<StudentRegister> {
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
-
     setState(() => _loading = true);
 
     try {
@@ -40,7 +41,6 @@ class _StudentRegisterState extends State<StudentRegister> {
       );
 
       if (response.user != null) {
-        // Insert into users table after successful signup
         await supabase.from('users').insert({
           'email': _emailController.text.trim(),
           'name': _nameController.text.trim(),
@@ -51,8 +51,7 @@ class _StudentRegisterState extends State<StudentRegister> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Registration successful ✅')),
         );
-
-        Navigator.pop(context); // go back to login
+        Navigator.pop(context);
       }
     } on AuthException catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -66,41 +65,67 @@ class _StudentRegisterState extends State<StudentRegister> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Student Registration')),
+      appBar: AppBar(
+        title: const Text('Student Registration'),
+        backgroundColor: AppStyles.primaryColor,
+        foregroundColor: AppStyles.white,
+      ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppStyles.screenPadding,
         child: Form(
           key: _formKey,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              AppStyles.spacingL,
+              Text('Create Student Account', style: AppStyles.titleMedium),
+              AppStyles.spacingXS,
+              Text('Fill in your details to get started', style: AppStyles.bodyMediumGrey),
+              AppStyles.spacingXL,
+              
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Full Name'),
+                decoration: AppStyles.inputDecoration.copyWith(labelText: 'Full Name'),
                 validator: (v) => v == null || v.isEmpty ? 'Enter your name' : null,
               ),
+              AppStyles.spacingM,
               TextFormField(
                 controller: _emailController,
-                decoration: const InputDecoration(labelText: 'Email'),
+                decoration: AppStyles.inputDecoration.copyWith(labelText: 'Email'),
                 validator: (v) => v == null || !v.contains('@') ? 'Enter a valid email' : null,
               ),
+              AppStyles.spacingM,
               TextFormField(
                 controller: _passController,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password'),
+                obscureText: _obscurePassword,
+                decoration: AppStyles.inputDecoration.copyWith(
+                  labelText: 'Password',
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
                 validator: _validatePassword,
               ),
+              AppStyles.spacingM,
               TextFormField(
                 controller: _idController,
-                decoration: const InputDecoration(labelText: 'Student ID'),
+                decoration: AppStyles.inputDecoration.copyWith(labelText: 'Student ID'),
                 validator: (v) => v == null || v.isEmpty ? 'Enter your student ID' : null,
               ),
-              const SizedBox(height: 20),
-              _loading
-                  ? const CircularProgressIndicator()
-                  : ElevatedButton(
-                      onPressed: _register,
-                      child: const Text('Register'),
-                    ),
+              AppStyles.spacingXL,
+              
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : ElevatedButton(
+                        onPressed: _register,
+                        style: AppStyles.primaryButton,
+                        child: const Text('Register', style: AppStyles.buttonText),
+                      ),
+              ),
             ],
           ),
         ),

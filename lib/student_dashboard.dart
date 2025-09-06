@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'course_detail_student.dart';
+import 'app_styles.dart';
 
 final supabase = Supabase.instance.client;
 
@@ -23,7 +25,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
   Future<void> fetchJoinedCourses() async {
     setState(() => loading = true);
-
     try {
       final userEmail = supabase.auth.currentUser?.email;
       if (userEmail == null) {
@@ -37,8 +38,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
           .eq('student_email', userEmail);
 
       setState(() {
-        joinedCourses =
-            (response as List<dynamic>).map((e) => e as Map<String, dynamic>).toList();
+        joinedCourses = (response as List<dynamic>).map((e) => e as Map<String, dynamic>).toList();
         loading = false;
       });
     } catch (e) {
@@ -55,20 +55,29 @@ class _StudentDashboardState extends State<StudentDashboard> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Join Course'),
-        content: TextField(
-          controller: codeController,
-          decoration: const InputDecoration(labelText: 'Enter Teacher Unique Code'),
+        title: const Text('Join a Course'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Enter the unique code provided by your teacher'),
+            AppStyles.spacingM,
+            TextField(
+              controller: codeController,
+              decoration: AppStyles.inputDecoration.copyWith(labelText: 'Course Code'),
+            ),
+          ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () async {
               final code = codeController.text.trim();
               if (code.isEmpty) return;
 
               try {
-                // Check if the course exists
                 final course = await supabase
                     .from('courses')
                     .select()
@@ -85,7 +94,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 final userEmail = supabase.auth.currentUser?.email;
                 if (userEmail == null) return;
 
-                // Check if student already joined
                 final existing = await supabase
                     .from('student_courses')
                     .select()
@@ -100,7 +108,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
                   return;
                 }
 
-                // Insert into student_courses table
                 await supabase.from('student_courses').insert({
                   'student_email': userEmail,
                   'course_code': course['course_code'],
@@ -120,7 +127,58 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 );
               }
             },
-            child: const Text('Join'),
+            child: const Text('Join Course'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showMyCourses() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('My Courses'),
+        content: loading
+            ? const Center(child: CircularProgressIndicator())
+            : joinedCourses.isEmpty
+                ? const Center(child: Text('No courses joined yet'))
+                : SizedBox(
+                    width: double.maxFinite,
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: joinedCourses.length,
+                      itemBuilder: (context, index) {
+                        final course = joinedCourses[index];
+                        return Card(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          child: ListTile(
+                            leading: const Icon(Icons.book_outlined),
+                            title: Text(course['course_name'], style: const TextStyle(fontWeight: FontWeight.w500)),
+                            subtitle: Text('Code: ${course['unique_code']}'),
+                            trailing: const Icon(Icons.arrow_forward),
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => CourseDetailStudent(
+                                    courseName: course['course_name'],
+                                    courseCode: course['course_code'],
+                                    uniqueCode: course['unique_code'],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
           ),
         ],
       ),
@@ -130,56 +188,48 @@ class _StudentDashboardState extends State<StudentDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Student Dashboard')),
+      appBar: AppBar(
+        title: const Text('Student Dashboard'),
+        backgroundColor: AppStyles.primaryColor,
+        foregroundColor: AppStyles.white,
+      ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppStyles.screenPadding,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ElevatedButton(onPressed: joinCourse, child: const Text('Join Course')),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                showDialog(
-                  context: context,
-                  builder: (_) => AlertDialog(
-                    title: const Text('My Courses'),
-                    content: loading
-                        ? const CircularProgressIndicator()
-                        : joinedCourses.isEmpty
-                            ? const Text('No courses joined yet')
-                            : SizedBox(
-                                width: double.maxFinite,
-                                child: ListView.builder(
-                                  shrinkWrap: true,
-                                  itemCount: joinedCourses.length,
-                                  itemBuilder: (context, index) {
-                                    final course = joinedCourses[index];
-                                    return ListTile(
-                                      title: Text(course['course_name']),
-                                      subtitle: Text('Code: ${course['unique_code']}'),
-                                      onTap: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => CourseDetailStudent(
-                                              courseName: course['course_name'],
-                                              courseCode: course['course_code'],
-                                              uniqueCode: course['unique_code'],
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    );
-                                  },
-                                ),
-                              ),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
-                    ],
-                  ),
-                );
-              },
-              child: const Text('Existing Courses'),
+            AppStyles.spacingL,
+            Text('Your Courses', style: AppStyles.titleMedium),
+            AppStyles.spacingXS,
+            Text('Join new courses or access your existing ones', style: AppStyles.bodyMediumGrey),
+            AppStyles.spacingXL,
+            
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: joinCourse,
+                icon: const Icon(Icons.add),
+                label: const Text('Join New Course'),
+                style: ElevatedButton.styleFrom(
+                  padding: AppStyles.buttonPadding,
+                  backgroundColor: AppStyles.primaryColor,
+                  foregroundColor: AppStyles.white,
+                ),
+              ),
+            ),
+            AppStyles.spacingM,
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _showMyCourses,
+                icon: const Icon(Icons.book),
+                label: const Text('My Courses'),
+                style: ElevatedButton.styleFrom(
+                  padding: AppStyles.buttonPadding,
+                  backgroundColor: AppStyles.lightBlue,
+                  foregroundColor: AppStyles.black,
+                ),
+              ),
             ),
           ],
         ),

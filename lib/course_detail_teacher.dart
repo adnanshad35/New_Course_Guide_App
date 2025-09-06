@@ -21,7 +21,7 @@ class CourseDetailTeacher extends StatefulWidget {
 }
 
 class _CourseDetailTeacherState extends State<CourseDetailTeacher> {
-  List items = [];
+  List<dynamic> items = [];
   bool loading = true;
 
   @override
@@ -39,7 +39,7 @@ class _CourseDetailTeacherState extends State<CourseDetailTeacher> {
           .order('created_at', ascending: false);
 
       setState(() {
-        items = response as List<dynamic>? ?? [];
+        items = response;
         loading = false;
       });
     } catch (e) {
@@ -70,46 +70,52 @@ class _CourseDetailTeacherState extends State<CourseDetailTeacher> {
       context: context,
       builder: (_) => AlertDialog(
         title: Text(item == null ? 'Add Item' : 'Edit Item'),
-        content: SingleChildScrollView(
-          child: Column(
-            children: [
-              TextField(
-                controller: typeController,
-                decoration: const InputDecoration(labelText: 'Type (Notice/Marks/Other)'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: typeController,
+              decoration: const InputDecoration(
+                labelText: 'Type',
+                hintText: 'Notice/Marks/Other',
               ),
-              TextField(
-                controller: titleController,
-                decoration: const InputDecoration(labelText: 'Title'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: titleController,
+              decoration: const InputDecoration(labelText: 'Title'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: contentController,
+              decoration: const InputDecoration(
+                labelText: 'Content',
+                hintText: 'Add URL or text content',
               ),
-              TextField(
-                controller: contentController,
-                decoration: const InputDecoration(
-                    labelText: 'Content (You can add a URL here)'),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () async {
               try {
+                final data = {
+                  'course_code': widget.courseCode,
+                  'type': typeController.text,
+                  'title': titleController.text,
+                  'content': contentController.text,
+                };
+
                 if (item == null) {
-                  // Add new item
-                  await supabase.from('classroom_items').insert({
-                    'course_code': widget.courseCode,
-                    'type': typeController.text,
-                    'title': titleController.text,
-                    'content': contentController.text,
-                  });
+                  await supabase.from('classroom_items').insert(data);
                 } else {
-                  // Update existing item
-                  await supabase.from('classroom_items').update({
-                    'type': typeController.text,
-                    'title': titleController.text,
-                    'content': contentController.text,
-                  }).eq('id', item['id']);
+                  await supabase.from('classroom_items').update(data).eq('id', item['id']);
                 }
+                
                 Navigator.pop(context);
                 fetchItems();
               } catch (e) {
@@ -138,52 +144,71 @@ class _CourseDetailTeacherState extends State<CourseDetailTeacher> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.courseName} - ${widget.courseCode}')),
+      appBar: AppBar(
+        title: Text('${widget.courseName} - ${widget.courseCode}'),
+      ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : items.isEmpty
-              ? const Center(child: Text('No items yet. Click + to add.'))
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.note_add, size: 64, color: Colors.grey.shade400),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No items yet',
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Click + to add your first item',
+                        style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+                      ),
+                    ],
+                  ),
+                )
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: items.length,
                   itemBuilder: (context, index) {
                     final item = items[index];
                     final content = item['content'] ?? '';
-                    final type = item['type'] ?? '';
-                    final title = item['title'] ?? '';
+                    final isLink = content.startsWith('http');
 
                     return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 8),
+                      margin: const EdgeInsets.only(bottom: 12),
                       child: ListTile(
-                        title: Text('$type: $title'),
-                        subtitle: GestureDetector(
-                          onTap: () {
-                            if (content.startsWith('http')) {
-                              openLink(content);
-                            }
-                          },
-                          child: Text(
-                            content,
-                            style: content.startsWith('http')
-                                ? const TextStyle(
-                                    color: Colors.blue,
-                                    decoration: TextDecoration.underline,
-                                  )
-                                : const TextStyle(),
-                          ),
+                        title: Text(
+                          '${item['type']}: ${item['title']}',
+                          style: const TextStyle(fontWeight: FontWeight.w500),
                         ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit),
-                              onPressed: () => showAddEditDialog(item: item),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete),
-                              onPressed: () => deleteItem(item['id']),
-                            ),
-                          ],
+                        subtitle: Text(
+                          content,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: isLink
+                              ? TextStyle(
+                                  color: Colors.blue.shade700,
+                                  decoration: TextDecoration.underline,
+                                )
+                              : null,
+                        ),
+                        onTap: isLink ? () => openLink(content) : null,
+                        trailing: SizedBox(
+                          width: 80,
+                          child: Row(
+                            children: [
+                              IconButton(
+                                icon: Icon(Icons.edit, size: 20, color: Colors.blue.shade700),
+                                onPressed: () => showAddEditDialog(item: item),
+                              ),
+                              IconButton(
+                                icon: Icon(Icons.delete, size: 20, color: Colors.red.shade700),
+                                onPressed: () => deleteItem(item['id']),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -191,7 +216,8 @@ class _CourseDetailTeacherState extends State<CourseDetailTeacher> {
                 ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => showAddEditDialog(),
-        child: const Icon(Icons.add),
+        backgroundColor: Colors.blue.shade800,
+        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }

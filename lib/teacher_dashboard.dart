@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'add_course.dart';
 import 'existing_courses.dart';
 import 'profile_page.dart';
+import 'app_styles.dart';
 
 class TeacherDashboard extends StatelessWidget {
   const TeacherDashboard({super.key});
@@ -11,79 +12,56 @@ class TeacherDashboard extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Teacher Dashboard'),
-        backgroundColor: Colors.deepPurple,
+        backgroundColor: AppStyles.primaryColor,
+        foregroundColor: AppStyles.white,
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppStyles.screenPadding,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildOption(
-              context,
-              title: 'Add Course',
-              icon: Icons.add,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AddCourse()),
-                );
-              },
+            AppStyles.spacingL,
+            Text('Manage Your Courses', style: AppStyles.titleMedium),
+            AppStyles.spacingXS,
+            Text('Create and manage your classroom content', style: AppStyles.bodyMediumGrey),
+            AppStyles.spacingXL,
+            
+            Card(
+              elevation: 2,
+              shape: AppStyles.cardShape,
+              child: ListTile(
+                contentPadding: AppStyles.cardPadding,
+                leading: Icon(Icons.add_circle_outline, size: 28, color: AppStyles.primaryColor),
+                title: const Text('Add New Course', style: AppStyles.titleSmall),
+                trailing: Icon(Icons.arrow_forward_ios, size: 20, color: AppStyles.primaryColor),
+                onTap: () => Navigator.push(context, 
+                    MaterialPageRoute(builder: (_) => const AddCourse())),
+              ),
             ),
-            const SizedBox(height: 16),
-            _buildOption(
-              context,
-              title: 'Existing Courses',
-              icon: Icons.book,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ExistingCourses()),
-                );
-              },
+            AppStyles.spacingM,
+            Card(
+              elevation: 2,
+              shape: AppStyles.cardShape,
+              child: ListTile(
+                contentPadding: AppStyles.cardPadding,
+                leading: Icon(Icons.book_outlined, size: 28, color: AppStyles.primaryColor),
+                title: const Text('My Courses', style: AppStyles.titleSmall),
+                trailing: Icon(Icons.arrow_forward_ios, size: 20, color: AppStyles.primaryColor),
+                onTap: () => Navigator.push(context, 
+                    MaterialPageRoute(builder: (_) => const ExistingCourses())),
+              ),
             ),
-            const SizedBox(height: 16),
-            _buildOption(
-              context,
-              title: 'Profile',
-              icon: Icons.person,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ProfilePage(designation: 'Teacher'),
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOption(BuildContext context,
-      {required String title,
-      required IconData icon,
-      required VoidCallback onTap}) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: Colors.deepPurple[50],
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.deepPurple, width: 1),
-        ),
-        child: Row(
-          children: [
-            const SizedBox(width: 16),
-            Icon(icon, color: Colors.deepPurple),
-            const SizedBox(width: 16),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 18,
-                color: Colors.deepPurple,
+            AppStyles.spacingM,
+            Card(
+              elevation: 2,
+              shape: AppStyles.cardShape,
+              child: ListTile(
+                contentPadding: AppStyles.cardPadding,
+                leading: Icon(Icons.person_outlined, size: 28, color: AppStyles.primaryColor),
+                title: const Text('Profile', style: AppStyles.titleSmall),
+                trailing: Icon(Icons.arrow_forward_ios, size: 20, color: AppStyles.primaryColor),
+                onTap: () => Navigator.push(context, 
+                    MaterialPageRoute(builder: (_) => const ProfilePage(designation: 'Teacher'))),
               ),
             ),
           ],

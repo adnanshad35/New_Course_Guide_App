@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'app_styles.dart';
 
 final supabase = Supabase.instance.client;
 
@@ -15,7 +16,9 @@ class _TeacherRegisterState extends State<TeacherRegister> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passController = TextEditingController();
+  final _idController = TextEditingController();
   bool _loading = false;
+  bool _obscurePassword = true;
 
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) return 'Enter password';
@@ -29,7 +32,6 @@ class _TeacherRegisterState extends State<TeacherRegister> {
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
-
     setState(() => _loading = true);
 
     try {
@@ -39,18 +41,17 @@ class _TeacherRegisterState extends State<TeacherRegister> {
       );
 
       if (response.user != null) {
-        // Insert into users table after successful signup
         await supabase.from('users').insert({
           'email': _emailController.text.trim(),
           'name': _nameController.text.trim(),
           'role': 'teacher',
+          'teacher_id': _idController.text.trim(),
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Registration successful ✅')),
         );
-
-        Navigator.pop(context); // go back to login
+        Navigator.pop(context);
       }
     } on AuthException catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -64,38 +65,87 @@ class _TeacherRegisterState extends State<TeacherRegister> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Teacher Registration')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Full Name'),
-                validator: (v) => v == null || v.isEmpty ? 'Enter your name' : null,
-              ),
-              TextFormField(
-                controller: _emailController,
-                decoration: const InputDecoration(labelText: 'Email'),
-                validator: (v) => v == null || !v.contains('@') ? 'Enter a valid email' : null,
-              ),
-              TextFormField(
-                controller: _passController,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password'),
-                validator: _validatePassword,
-              ),
-              const SizedBox(height: 20),
-              _loading
-                  ? const CircularProgressIndicator()
-                  : ElevatedButton(
-                      onPressed: _register,
-                      child: const Text('Register'),
+      appBar: AppBar(
+        title: const Text('Teacher Registration', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppStyles.primaryColor,
+      ),
+      body: SingleChildScrollView(
+        padding: AppStyles.screenPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppStyles.spacingL,
+            Text('Create Teacher Account', style: AppStyles.titleLarge.copyWith(color: AppStyles.darkGrey)),
+            AppStyles.spacingXS,
+            Text('Fill in your details to create your teacher account', 
+                style: AppStyles.bodyMediumGrey),
+            AppStyles.spacingXL,
+            
+            Form(
+              key: _formKey,
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: _nameController,
+                    decoration: AppStyles.inputDecoration.copyWith(
+                      labelText: 'Full Name',
+                      prefixIcon: Icon(Icons.person_outline, color: AppStyles.primaryColor),
                     ),
-            ],
-          ),
+                    validator: (v) => v == null || v.isEmpty ? 'Enter your name' : null,
+                  ),
+                  AppStyles.spacingL,
+                  TextFormField(
+                    controller: _emailController,
+                    decoration: AppStyles.inputDecoration.copyWith(
+                      labelText: 'Email',
+                      prefixIcon: Icon(Icons.email_outlined, color: AppStyles.primaryColor),
+                    ),
+                    validator: (v) => v == null || !v.contains('@') ? 'Enter a valid email' : null,
+                  ),
+                  AppStyles.spacingL,
+                  TextFormField(
+                    controller: _passController,
+                    obscureText: _obscurePassword,
+                    decoration: AppStyles.inputDecoration.copyWith(
+                      labelText: 'Password',
+                      prefixIcon: Icon(Icons.lock_outline, color: AppStyles.primaryColor),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          color: AppStyles.greyColor,
+                        ),
+                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      ),
+                    ),
+                    validator: _validatePassword,
+                  ),
+                  AppStyles.spacingL,
+                  TextFormField(
+                    controller: _idController,
+                    decoration: AppStyles.inputDecoration.copyWith(
+                      labelText: 'Teacher ID',
+                      prefixIcon: Icon(Icons.badge_outlined, color: AppStyles.primaryColor),
+                    ),
+                    validator: (v) => v == null || v.isEmpty ? 'Enter your teacher ID' : null,
+                  ),
+                  AppStyles.spacingXXL,
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: _loading
+                        ? const Center(child: CircularProgressIndicator())
+                        : ElevatedButton(
+                            onPressed: _register,
+                            style: AppStyles.primaryButton,
+                            child: const Text('Create Account', style: AppStyles.buttonText),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

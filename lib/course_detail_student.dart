@@ -63,11 +63,32 @@ class _CourseDetailStudentState extends State<CourseDetailStudent> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.courseName} - ${widget.courseCode}')),
+      appBar: AppBar(
+        title: Text(widget.courseName),
+        backgroundColor: Colors.blue.shade800,
+        foregroundColor: Colors.white,
+      ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : items.isEmpty
-              ? const Center(child: Text('No items yet.'))
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.note_add, size: 64, color: Colors.grey.shade400),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'No content yet',
+                        style: TextStyle(fontSize: 18),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Your teacher hasn\'t added any materials',
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                )
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: items.length,
@@ -76,31 +97,68 @@ class _CourseDetailStudentState extends State<CourseDetailStudent> {
                     final content = item['content'] ?? '';
                     final type = item['type'] ?? '';
                     final title = item['title'] ?? '';
+                    final isLink = content.startsWith('http');
 
                     return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 8),
+                      elevation: 2,
+                      margin: const EdgeInsets.only(bottom: 12),
                       child: ListTile(
-                        title: Text('$type: $title'),
-                        subtitle: GestureDetector(
-                          onTap: () {
-                            if (content.startsWith('http')) {
-                              openLink(content);
-                            }
-                          },
-                          child: Text(
-                            content,
-                            style: content.startsWith('http')
-                                ? const TextStyle(
-                                    color: Colors.blue,
-                                    decoration: TextDecoration.underline,
-                                  )
-                                : const TextStyle(),
+                        leading: Icon(
+                          _getIconForType(type),
+                          color: Colors.blue.shade800,
+                        ),
+                        title: Text(
+                          title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 16,
                           ),
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              type.toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            GestureDetector(
+                              onTap: isLink ? () => openLink(content) : null,
+                              child: Text(
+                                content,
+                                style: isLink
+                                    ? TextStyle(
+                                        color: Colors.blue.shade700,
+                                        decoration: TextDecoration.underline,
+                                      )
+                                    : null,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
                   },
                 ),
     );
+  }
+
+  IconData _getIconForType(String type) {
+    switch (type.toLowerCase()) {
+      case 'notice':
+        return Icons.announcement;
+      case 'marks':
+        return Icons.assessment;
+      case 'assignment':
+        return Icons.assignment;
+      default:
+        return Icons.description;
+    }
   }
 }
