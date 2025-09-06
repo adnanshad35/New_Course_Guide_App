@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+final supabase = Supabase.instance.client;
+
+class TeacherRegister extends StatefulWidget {
+  const TeacherRegister({super.key});
+
+  @override
+  State<TeacherRegister> createState() => _TeacherRegisterState();
+}
+
+class _TeacherRegisterState extends State<TeacherRegister> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passController = TextEditingController();
+  bool _loading = false;
+
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) return 'Enter password';
+    if (value.length < 8) return 'Minimum 8 characters';
+    if (!RegExp(r'[A-Z]').hasMatch(value)) return 'Include at least 1 uppercase';
+    if (!RegExp(r'[a-z]').hasMatch(value)) return 'Include at least 1 lowercase';
+    if (!RegExp(r'[0-9]').hasMatch(value)) return 'Include at least 1 digit';
+    if (!RegExp(r'[!@#\$&*~]').hasMatch(value)) return 'Include at least 1 special character';
+    return null;
+  }
+
+  Future<void> _register() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _loading = true);
+
+    try {
+      final response = await supabase.auth.signUp(
+        email: _emailController.text.trim(),
+        password: _passController.text.trim(),
+      );
+
+      if (response.user != null) {
+        // Insert into users table after successful signup
+        await supabase.from('users').insert({
+          'email': _emailController.text.trim(),
+          'name': _nameController.text.trim(),
+          'role': 'teacher',
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Registration successful ✅')),
+        );
+
+        Navigator.pop(context); // go back to login
+      }
+    } on AuthException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } finally {
+      setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Teacher Registration')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(labelText: 'Full Name'),
+                validator: (v) => v == null || v.isEmpty ? 'Enter your name' : null,
+              ),
+              TextFormField(
+                controller: _emailController,
+                decoration: const InputDecoration(labelText: 'Email'),
+                validator: (v) => v == null || !v.contains('@') ? 'Enter a valid email' : null,
+              ),
+              TextFormField(
+                controller: _passController,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Password'),
+                validator: _validatePassword,
+              ),
+              const SizedBox(height: 20),
+              _loading
+                  ? const CircularProgressIndicator()
+                  : ElevatedButton(
+                      onPressed: _register,
+                      child: const Text('Register'),
+                    ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
